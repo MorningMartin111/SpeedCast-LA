@@ -1,0 +1,19 @@
+{
+  "data_id": "sha256:d4e4819ec1091324aa573674d513309b029c2530c427f3def0b77c5142e00739",
+  "split": "test",
+  "fixture": true,
+  "seed": 42,
+  "sensor_id": "S03",
+  "date": "2012-03-05",
+  "origin_idx": 95,
+  "origin_time": "2012-03-05 07:55:00",
+  "target_idx": 101,
+  "target_time": "2012-03-05 08:25:00",
+  "horizon_step": 6,
+  "validation_transitions": 1,
+  "skipped_station_ids": [],
+  "selection_reason": "first observed free-to-congested case",
+  "curve_origins": 13,
+  "missing_coordinate_stations": 0,
+  "run_index": "run_index.csv"
+}

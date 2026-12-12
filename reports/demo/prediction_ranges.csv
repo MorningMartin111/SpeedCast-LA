@@ -1,0 +1,4 @@
+model,seed,split,n,nonpositive_n,training_max_mph,above_training_max_n
+persistence,,test,468,0,60.75,156
+oracle,,test,468,0,60.75,156
+staeformer,42,test,468,0,60.75,45

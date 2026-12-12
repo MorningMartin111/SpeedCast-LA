@@ -1,0 +1,4 @@
+model,seed,split,data_id,protocol_version,code_commit,source,run,config,checkpoint,checkpoint_sha256,prediction,prediction_sha256,metrics
+persistence,,test,sha256:d4e4819ec1091324aa573674d513309b029c2530c427f3def0b77c5142e00739,1.0,,fixture: repeat filled origin speed,,,,,,,
+oracle,,test,sha256:d4e4819ec1091324aa573674d513309b029c2530c427f3def0b77c5142e00739,1.0,,fixture: observed targets copied for plot verification,,,,,,,
+staeformer,42,test,sha256:d4e4819ec1091324aa573674d513309b029c2530c427f3def0b77c5142e00739,1.0,75a554f63b5cffd960e8c347a97b4f869566c23c,fixture: reloaded checkpoint,runs/verified-fixture/staeformer/seed42,runs/verified-fixture/staeformer/seed42/config.json,best.pt,36a82b9836e0ece09c872de92027fe2d3d016d4ce71baab746d3a9ebe9a56eb3,,,

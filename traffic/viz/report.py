@@ -8,7 +8,8 @@ import json
 from dataclasses import dataclass, field
 from importlib.util import find_spec
 from pathlib import Path
-from tempfile import TemporaryDirectory
+from shutil import copyfile
+from tempfile import NamedTemporaryFile, TemporaryDirectory
 
 import numpy as np
 
@@ -140,7 +141,7 @@ def generate_report(data: Path, runs: Path, split: str, output: Path, seed: int,
     if fixture and not is_fixture:
         raise ValueError("--fixture requires the synthetic protocol bundle")
     if not fixture and not has_evaluator:
-        raise ValueError("B's traffic.eval is required for saved predictions; use --fixture for a synthetic preview")
+        raise ValueError("Use --fixture with the synthetic bundle until B's traffic.eval is available")
     score = fixture_scores
     if has_evaluator:
         from traffic.eval.metrics import masked_scores
@@ -166,7 +167,7 @@ def generate_report(data: Path, runs: Path, split: str, output: Path, seed: int,
         "target_time": bundle.timestamps[target], "horizon_step": case.horizon,
         "validation_transitions": case.validation_transitions, "skipped_station_ids": case.skipped_station_ids,
         "selection_reason": "first observed free-to-congested case" if case.has_transition else
-        "first observed endpoints; example day has no selected transition",
+        "first observed endpoints on a day without the selected transition",
         "curve_origins": len(curve), "missing_coordinate_stations": missing_coordinates,
         "run_index": "run_index.csv",
     }
@@ -200,7 +201,14 @@ def generate_report(data: Path, runs: Path, split: str, output: Path, seed: int,
         plot_curve(stage / "speed_curve.png", curve, list(display), curve_title)
         plot_map(stage / "congestion_map.png", map_points, map_title, map_note)
         for path in stage.iterdir():
-            path.replace(output / path.name)
+            # Publish with the output directory's permissions, including on Windows.
+            with NamedTemporaryFile(dir=output, prefix=".publish-", delete=False) as handle:
+                ready = Path(handle.name)
+            try:
+                copyfile(path, ready)
+                ready.replace(output / path.name)
+            finally:
+                ready.unlink(missing_ok=True)
     return details
 
 

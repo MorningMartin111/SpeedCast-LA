@@ -1,0 +1,2 @@
+epoch,train_n,train_mae_mph,val_n,val_mae_mph,skipped_all_missing_batches,learning_rate,elapsed_seconds
+1,2196,5.3844672500110065,36,7.368841807047526,0,0.001,0.2821785998530686

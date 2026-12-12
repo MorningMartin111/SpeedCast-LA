@@ -33,6 +33,16 @@ The fixture report combines a repeated origin speed, an oracle that copies obser
 
 The case is selected at horizon 6 by ranking geocoded stations on validation `free_to_congested` counts, breaking ties by sensor ID, and selecting the first matching test target at the chosen station. Both scenarios use observed endpoints and the training-period 85th percentile of each station. The other scenario is `free_to_free`. The CSV includes the valid count, MAE, RMSE and signed bias for each model and horizon. A separate range summary counts nonpositive predictions and predictions above the maximum observed training speed. Scores and plots use the original finite forecasts.
 
+## Verified fixture run
+
+Commit `75a554f` ran the notebook from committed training sources on Windows with Python 3.11.13, NumPy 2.2.5, and PyTorch 2.5.1+cu121. The CPU float32 run used seed 42, 1,063,092 parameters, and one epoch across 61 training windows. Reloading the best checkpoint reproduced the validation all12 MAE of **7.368841807 mph** over 36 observed targets. Predictions preserved the fixture sensor order and had shapes `[1,12,3]` for validation and `[13,12,3]` for test. [Run metadata](../demo/fixture_run.json) · [Training history](../demo/fixture_history.csv)
+
+In a temporary checkout with B's `9c26144` evaluation package, the same checkpoint exported both complete splits and the shared scorer produced **7.368841277 mph** for validation all12. This differed from the notebook by less than `0.000001 mph`. The saved-package validation report also read those forecasts successfully. [B fixture scores](../demo/b_fixture_scores.csv)
+
+The example selects `S03` at origin `2012-03-05 07:55:00` with target `08:25:00`. The fixture unit check at `o=96, h=3` assigns `S03` to `free_to_congested` and confirms a Persistence bias of `+30 mph`. The six C tests also cover time and sensor axes, batch size 1, a synthetic 207-node forward pass, tiny overfitting, future-label perturbation, threshold boundaries, and consistent missing readings on the maps. [Example selection](../demo/case.json) · [Run index](../demo/run_index.csv) · [Scenario scores](../demo/scenario_results.csv) · [Speed curve](../demo/speed_curve.png) · [Congestion map](../demo/congestion_map.png)
+
+The local full suite passed 27 of 28 tests. The existing `test_legacy_byte_metadata_fallback_preserves_numeric_source` assertion expects the fallback reader, while pandas 2.3.2 reads that sample directly. Formal METR-LA training and team comparisons are pending the shared evaluation and model runs.
+
 ## METR-LA handoff
 
 Prepare A's bundle and verify its `data_id`. Once B's evaluation package is available in the checkout, first smoke-test the real bundle using a separate run directory and small `MAX_TRAIN_BATCHES` and `MAX_VAL_BATCHES` values in the notebook. The exporter requires a complete split in bundle order, including for a smoke checkpoint. [Data preparation](../../docs/data.md) · [B's evaluation implementation](https://github.com/MorningMartin111/SpeedCast-LA/commit/9c261442b8ff049e2dabc1c9a4bcf8c31054618f)
