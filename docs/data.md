@@ -28,6 +28,8 @@ python -m unittest discover -s tests -p test_prepare.py -v
 
 `data_id`：`sha256:61a74eeffbe6f6c22d44ed1dbf02f3032ccd14ea88c09c61aa753f427e494219`
 
+数据准备使用稳定求和计算训练均值和总体方差，并用 float64 插值计算各站训练期 P85，再按协议存为 float32。用同一份源文件在 NumPy 2.2.5 上重建也可以得到上面的 `data_id`。
+
 | 项目 | 实际值 |
 | --- | --- |
 | 时间点 / 站点 | 34272 / 207 |
