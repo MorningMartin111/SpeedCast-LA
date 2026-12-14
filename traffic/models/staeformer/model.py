@@ -6,6 +6,7 @@ from collections.abc import Mapping
 
 import torch
 from torch import nn
+from torch.nn import functional as F
 
 from traffic.data.bundle import HISTORY, HORIZON
 
@@ -30,8 +31,24 @@ class AttentionBlock(nn.Module):
         self.feed_forward_norm = nn.LayerNorm(width)
         self.dropout = nn.Dropout(dropout)
 
+    def _attend(self, sequence: torch.Tensor) -> torch.Tensor:
+        head_width = self.attention.head_dim
+        padding = (-head_width) % 8
+        if not sequence.is_cuda or not padding:
+            return self.attention(sequence, sequence, sequence, need_weights=False)[0]
+
+        # Align CUDA attention heads for the memory-efficient kernel. Keep the original softmax scale.
+        batch_size, length, width = sequence.shape
+        heads = self.attention.num_heads
+        qkv = F.linear(sequence, self.attention.in_proj_weight, self.attention.in_proj_bias)
+        qkv = qkv.reshape(batch_size, length, 3, heads, head_width).permute(2, 0, 3, 1, 4)
+        query, key, value = F.pad(qkv, (0, padding)).unbind()
+        attended = F.scaled_dot_product_attention(query, key, value, scale=head_width ** -0.5)
+        attended = attended[..., :head_width].transpose(1, 2).reshape(batch_size, length, width)
+        return self.attention.out_proj(attended)
+
     def forward(self, sequence: torch.Tensor) -> torch.Tensor:
-        attended, _ = self.attention(sequence, sequence, sequence, need_weights=False)
+        attended = self._attend(sequence)
         state = self.attention_norm(sequence + self.dropout(attended))
         return self.feed_forward_norm(state + self.dropout(self.feed_forward(state)))
 

@@ -11,7 +11,7 @@ from torch.utils.data import DataLoader
 from traffic.data.dataset import load_bundle
 from traffic.data.fixture import generate_fixture
 from traffic.models.staeformer.checkpoint import restore_model
-from traffic.models.staeformer.model import STAEformer
+from traffic.models.staeformer.model import AttentionBlock, STAEformer
 
 SMALL_CONFIG = {
     "speed_embedding_dim": 4, "tod_embedding_dim": 4, "dow_embedding_dim": 4,
@@ -65,6 +65,17 @@ class STAEformerTests(unittest.TestCase):
         torch.testing.assert_close(indices[0], torch.from_numpy(self.bundle.tod_slot[origin - 11:origin + 1]))
         torch.testing.assert_close(indices[1], torch.from_numpy(self.bundle.dow[origin - 11:origin + 1]))
         torch.testing.assert_close(indices[2], torch.full((12,), 7))
+
+    @unittest.skipUnless(torch.cuda.is_available(), "CUDA is required for aligned attention")
+    def test_cuda_attention_alignment_preserves_values_and_gradients(self):
+        block = AttentionBlock(152, 4, 256, 0.0).cuda()
+        history = torch.randn(3, 19, 152, device="cuda", requires_grad=True)
+        expected = block.attention(history, history, history, need_weights=False)[0]
+        actual = block._attend(history)
+        torch.testing.assert_close(actual, expected, atol=2e-6, rtol=2e-5)
+        actual_grad, = torch.autograd.grad(actual.square().sum(), history)
+        expected_grad, = torch.autograd.grad(expected.square().sum(), history)
+        torch.testing.assert_close(actual_grad, expected_grad, atol=3e-6, rtol=3e-5)
 
     def test_tiny_overfit_checkpoint_reload_and_future_independence(self):
         torch.manual_seed(42)

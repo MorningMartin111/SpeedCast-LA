@@ -14,6 +14,8 @@ The implementation uses PyTorch multi-head attention and references the upstream
 
 The initial config has four attention heads, feed-forward width 256, dropout 0.1, and Adam with learning rate 0.001 and weight decay 0.0003. The learning rate is multiplied by 0.1 after epochs 20 and 30. The team budget is 60 epochs with patience 10 and an initial seed of 42. Training and checkpoint selection use masked MAE in mph across all 12 forecast steps. The notebook records the observed scalar counts, measured time, device, and effective options. [Configuration](../../configs/staeformer.json) · [Shared protocol](../../docs/protocol.md)
 
+On supported CUDA hardware, the notebook accepts `TRAIN_PRECISION = "bfloat16"` for faster training. The MAE loss, checkpoint validation, and exported predictions use float32. CUDA attention temporarily zero-pads head features to a multiple of eight and preserves the original attention scale and model parameter shapes.
+
 ## Reproduce the synthetic fixture
 
 From the repository root, use the following commands with the same Python environment as the notebook kernel. The notebook generates the default fixture if needed and writes the new run to `runs/fixture/staeformer/seed42`. For another training run, choose a fresh run directory in the notebook or set `SPEEDCAST_STAEFORMER_RUN_DIR` before starting it.
