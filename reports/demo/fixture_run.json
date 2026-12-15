@@ -1,0 +1,78 @@
+{
+  "model": "staeformer",
+  "seed": 42,
+  "protocol_version": "1.0",
+  "data_id": "sha256:d4e4819ec1091324aa573674d513309b029c2530c427f3def0b77c5142e00739",
+  "units": "mph",
+  "code_commit": "75a554f63b5cffd960e8c347a97b4f869566c23c",
+  "code_dirty": false,
+  "source_sha256": {
+    "notebooks/train_staeformer.ipynb": "e853c98d1081ee8202b892294ab114347dd1c7dfa609860cca646e07ee62c2b4",
+    "configs/staeformer.json": "cac0b4a3a1bcdc27ba14588e7e049a6b47cbd23cc188632d2468c00f42931bdd",
+    "traffic/models/staeformer/model.py": "3ebdcea5a7765bbf37e046e494f6a072834407df287eb194f97cef5e408f0ae9",
+    "traffic/models/staeformer/checkpoint.py": "67c85648112dc86850bcb6271472a26c8915516d6a38e05f5db63f1f5ccad7ae"
+  },
+  "configuration": {
+    "model": "staeformer",
+    "speed_embedding_dim": 24,
+    "tod_embedding_dim": 24,
+    "dow_embedding_dim": 24,
+    "adaptive_embedding_dim": 80,
+    "feed_forward_dim": 256,
+    "num_heads": 4,
+    "num_layers": 3,
+    "dropout": 0.1,
+    "batch_size": 16,
+    "learning_rate": 0.001,
+    "weight_decay": 0.0003,
+    "lr_milestones": [
+      20,
+      30
+    ],
+    "lr_gamma": 0.1,
+    "max_epochs": 1,
+    "patience": 10,
+    "num_threads": 2,
+    "seed": 42,
+    "max_train_batches": null,
+    "max_val_batches": null,
+    "device": "cpu"
+  },
+  "implementation_source": {
+    "paper": "https://arxiv.org/abs/2308.10425",
+    "repository": "https://github.com/XDZhelheim/STAEformer",
+    "revision": "fc49d39b2f1a8e3cf37b6289d7240680e1690f3f",
+    "reference_files": [
+      "model/STAEformer.py",
+      "model/STAEformer.yaml"
+    ]
+  },
+  "dataset": "data/fixture-v1",
+  "environment": {
+    "python": "3.11.13",
+    "numpy": "2.2.5",
+    "torch": "2.5.1+cu121",
+    "torch_cuda": "12.1",
+    "cuda_available": true,
+    "device": "cpu",
+    "hardware": "AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD",
+    "platform": "Windows-10-10.0.19045-SP0",
+    "precision": "float32"
+  },
+  "parameter_count": 1063092,
+  "train_windows": 61,
+  "val_windows": 1,
+  "checkpoint": "best.pt",
+  "selection_metric": "validation all12 MAE in mph, weighted by observed scalar count",
+  "smoke_only": true,
+  "status": "complete",
+  "best_epoch": 1,
+  "val_mae_mph": 7.368841807047526,
+  "val_n": 36,
+  "restored_val_mae_mph": 7.368841807047526,
+  "epochs_completed": 1,
+  "skipped_all_missing_batches": 0,
+  "training_seconds": 0.34070950001478195,
+  "checkpoint_sha256": "36a82b9836e0ece09c872de92027fe2d3d016d4ce71baab746d3a9ebe9a56eb3",
+  "history_sha256": "85f4da2e4833a7c6ad58e92c0ac39ae879c0bc42d744610f9328332d806a9fa9"
+}

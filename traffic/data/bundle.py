@@ -5,6 +5,7 @@ from __future__ import annotations
 import csv
 import hashlib
 import json
+import math
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Sequence
@@ -158,14 +159,16 @@ def build_bundle(out: str | Path, timestamps: Sequence[str], sensor_ids: Sequenc
     train_values = speed[:a][observed[:a]].astype(np.float64)
     if not train_values.size:
         raise ValueError("Training period contains no valid observed speeds")
-    mean, std = float(train_values.mean()), float(train_values.std(ddof=0))
+    # Consistent summation keeps the hashed scaler independent of NumPy reduction kernels.
+    mean = math.fsum(train_values) / train_values.size
+    std = math.sqrt(math.fsum(np.square(train_values - mean)) / train_values.size)
     if not np.isfinite(std) or std <= 0:
         raise ValueError("Training population standard deviation is zero or non-finite")
     scaler = {"mean_mph": mean, "std_mph": std}
     ref_speed = np.full(nodes, np.nan, dtype=np.float32)
     no_train = []
     for node, sensor_id in enumerate(ids):
-        values = speed[:a, node][observed[:a, node]]
+        values = speed[:a, node][observed[:a, node]].astype(np.float64)
         if len(values):
             ref_speed[node] = np.quantile(values, 0.85, method="linear")
         else:

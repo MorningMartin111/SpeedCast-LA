@@ -47,6 +47,14 @@ class DataContractTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Unknown split"):
             bundle.dataset("validation")
 
+    def test_training_p85_interpolates_in_float64(self):
+        inputs = fixture_inputs()
+        inputs["raw_speed"][:71, 0] = 10
+        inputs["raw_speed"][71:84, 0] = 80
+        out = self.root / "quantile"
+        build_bundle(out, **inputs)
+        self.assertEqual(load_bundle(out).ref_speed_mph[0], np.float32(48.5))
+
     def test_future_changes_do_not_change_preprocessing_or_earlier_inputs(self):
         first = fixture_inputs()
         changed = fixture_inputs()

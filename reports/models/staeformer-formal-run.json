@@ -1,0 +1,121 @@
+{
+  "status": "locked",
+  "scope": "METR-LA formal validation",
+  "model": "staeformer",
+  "seed": 42,
+  "split": "val",
+  "protocol_version": "1.0",
+  "data_id": "sha256:61a74eeffbe6f6c22d44ed1dbf02f3032ccd14ea88c09c61aa753f427e494219",
+  "training_code_commit": "15548d30c0b39c43e7406576d655d1452f54f8aa",
+  "shared_evaluation_commit": "9c261442b8ff049e2dabc1c9a4bcf8c31054618f",
+  "contributions": {
+    "model_implementation_notebook_and_visualization": "Member C",
+    "formal_training_and_initial_validation": "Martin (member A)",
+    "shared_prediction_and_evaluation_code": "Member B",
+    "independent_validation_and_checkpoint_lock": "Member C"
+  },
+  "configuration": {
+    "model": "staeformer",
+    "speed_embedding_dim": 24,
+    "tod_embedding_dim": 24,
+    "dow_embedding_dim": 24,
+    "adaptive_embedding_dim": 80,
+    "feed_forward_dim": 256,
+    "num_heads": 4,
+    "num_layers": 3,
+    "dropout": 0.1,
+    "batch_size": 16,
+    "learning_rate": 0.001,
+    "weight_decay": 0.0003,
+    "lr_milestones": [
+      20,
+      30
+    ],
+    "lr_gamma": 0.1,
+    "max_epochs": 60,
+    "patience": 10,
+    "num_threads": 2,
+    "seed": 42,
+    "max_train_batches": null,
+    "max_val_batches": null,
+    "device": "cuda",
+    "train_precision": "bfloat16"
+  },
+  "training": {
+    "epochs_completed": 31,
+    "best_epoch": 21,
+    "stopping_reason": "early_stopping",
+    "selection_metric": "validation all12 MAE in mph, weighted by observed scalar count",
+    "parameter_count": 1258932,
+    "training_seconds": 4437.6047081,
+    "environment": {
+      "python": "3.13.7",
+      "numpy": "2.5.3",
+      "torch": "2.11.0+cu128",
+      "torch_cuda": "12.8",
+      "cuda_available": true,
+      "device": "cuda",
+      "hardware": "NVIDIA GeForce RTX 4060 Laptop GPU",
+      "platform": "Windows-11-10.0.22631-SP0",
+      "training_precision": "bfloat16",
+      "validation_precision": "float32"
+    },
+    "actual_parameterized_notebook_sha256": "d0088e9d6484491956a34d1ea25111240d162c085e46bcbc4d5a9591472909b2",
+    "tracked_notebook_template_sha256": "de659445959176b37a0d822586428316e913da00f007f50f9af443fbc77592a1"
+  },
+  "congestion_thresholds": {
+    "ratio": "speed in mph divided by the sensor's 85th percentile of observed training speeds",
+    "free_flow_gte": 0.8,
+    "slowing_gte": 0.5
+  },
+  "artifacts_from_team_handoff": {
+    "best.pt": {
+      "team_artifact": "runs/staeformer/seed42/best.pt",
+      "source_sha256": "727483291beb75aca1ea26ca21785a3ff56a829684bb1bb32f51d6852eea3002"
+    },
+    "config.json": {
+      "team_artifact": "runs/staeformer/seed42/config.json",
+      "source_sha256": "b21da0167882ccb8854fb907e80f3d6c0f1c43cc36c9a251b12e29bc3315b761"
+    },
+    "run.json": {
+      "team_artifact": "runs/staeformer/seed42/run.json",
+      "source_sha256": "4f7080daedb20075683c460a9d673bcf1f53aca00f3d44cd916dd8ef15eb839f"
+    },
+    "history.csv": {
+      "team_artifact": "runs/staeformer/seed42/history.csv",
+      "source_sha256": "5f237c346f3a148fb0a832086be3c2db7daa70c0793c6d9f4c708ca39bcd0da0",
+      "repository_record": "staeformer-formal-history.csv",
+      "repository_sha256": "38d5ec58ccd40a039bbee2efae4011135bf95cf2434aa0401e73f39d0a29231e"
+    },
+    "val.npz": {
+      "team_artifact": "runs/staeformer/seed42/val.npz",
+      "source_sha256": "f16192cc3e34822b323c8ad5f8fbe56b8bc59453b6d74d37c145aa2825c5bd73"
+    },
+    "metrics_val.csv": {
+      "team_artifact": "runs/staeformer/seed42/metrics_val.csv",
+      "source_sha256": "3880027fa636f51bd974ec3b0e4c6060cce1c36a7eab82d6ebe710c4725f7df0",
+      "repository_record": "staeformer-formal-val-metrics.csv",
+      "repository_sha256": "c8a2c168acf0981c6cebc31bda09707241084c79110323c792988d1b3378e28b"
+    }
+  },
+  "independent_checkpoint_replay": {
+    "device": "cuda",
+    "hardware": "NVIDIA GeForce RTX 3060 Laptop GPU",
+    "torch": "2.5.1+cu121",
+    "predictions_shape": [
+      3416,
+      12,
+      207
+    ],
+    "max_absolute_prediction_delta_mph": 4.57763671875e-05,
+    "mean_absolute_prediction_delta_mph": 1.6606769749433185e-06,
+    "all12": {
+      "n": 7892981,
+      "mae_mph": 2.736687113632632,
+      "rmse_mph": 5.626893366032486,
+      "bias_mph": 0.46159720980383867
+    },
+    "all12_mae_delta_mph": 4.083422489031818e-09
+  },
+  "formal_test_evaluated": false
+}
