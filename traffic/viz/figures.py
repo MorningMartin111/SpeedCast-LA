@@ -4,12 +4,14 @@ from __future__ import annotations
 
 from datetime import datetime
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import numpy as np
 
-from traffic.data.dataset import Bundle
-
 from .scenarios import Case, TrafficState, classify
+
+if TYPE_CHECKING:
+    from traffic.data.dataset import Bundle
 
 MODEL_LABELS = {
     "observed": "Observed", "persistence": "Persistence", "stgcn": "STGCN",
@@ -71,7 +73,14 @@ def map_rows(bundle: Bundle, origins: np.ndarray, case: Case, forecasts: dict[st
     return rows
 
 
-def plot_curve(path: Path, rows: list[dict], models: list[str], title: str) -> None:
+def plot_curve(
+    path: Path,
+    rows: list[dict],
+    models: list[str],
+    title: str,
+    *,
+    case_target: str | None = None,
+) -> None:
     from matplotlib.dates import date2num
     from matplotlib.figure import Figure
 
@@ -91,16 +100,34 @@ def plot_curve(path: Path, rows: list[dict], models: list[str], title: str) -> N
         )
     ticks = np.linspace(0, len(times) - 1, min(len(times), 7), dtype=int)
     clock_format = "%H:%M %z" if len({date.utcoffset() for date in dates}) > 1 else "%H:%M"
+    if case_target is not None:
+        case_date = datetime.fromisoformat(case_target)
+        case_time = date2num(case_date)
+        axis.axvline(case_time, color="#535b66", linewidth=1, linestyle=":", zorder=1)
+        axis.annotate(
+            f"{case_date.strftime(clock_format)} map target",
+            (case_time, 0.04), xycoords=axis.get_xaxis_transform(),
+            xytext=(6, 0), textcoords="offset points", fontsize=9, color="#343a44",
+            bbox={"facecolor": "white", "edgecolor": "none", "alpha": 0.9, "pad": 2},
+        )
     axis.set_xticks(times[ticks], [dates[index].strftime(clock_format) for index in ticks])
     axis.set_xlim(times[0] - 2.5 / 1440, times[-1] + 2.5 / 1440)
     axis.set(xlabel="Target time (local)", ylabel="Speed (mph)")
     axis.grid(axis="y", color="#e5e9ef")
-    axis.legend(ncol=min(4, len(models) + 1), loc="lower center", bbox_to_anchor=(0.5, 1.01), frameon=False)
+    legend_columns = len(models) + 1 if case_target is not None else min(4, len(models) + 1)
+    axis.legend(ncol=legend_columns, loc="lower center", bbox_to_anchor=(0.5, 1.01), frameon=False)
     figure.suptitle(title, fontsize=13)
     figure.savefig(path, dpi=150)
 
 
-def plot_map(path: Path, rows: list[dict], title: str, note: str) -> None:
+def plot_map(
+    path: Path,
+    rows: list[dict],
+    title: str,
+    note: str,
+    *,
+    case_sensor_id: str | None = None,
+) -> None:
     from matplotlib.figure import Figure
     from matplotlib.lines import Line2D
     from matplotlib.ticker import MaxNLocator
@@ -112,7 +139,10 @@ def plot_map(path: Path, rows: list[dict], title: str, note: str) -> None:
             panel.append(row)
     columns = 2 if len(panels) == 4 else min(3, len(panels))
     height = (len(panels) + columns - 1) // columns
-    figure = Figure(figsize=(3.5 * columns, 3.15 * height + 1.1), layout="constrained")
+    size = (3.5 * columns, 3.15 * height + 1.1)
+    if case_sensor_id is not None:
+        size = (4.2 * columns, 2.45 * height + 1.1)
+    figure = Figure(figsize=size, layout="constrained")
     layout = figure.add_gridspec(height + 1, columns, height_ratios=[0.15] + [1] * height)
     legend_axis = figure.add_subplot(layout[0, :])
     legend_axis.set_axis_off()
@@ -127,6 +157,14 @@ def plot_map(path: Path, rows: list[dict], title: str, note: str) -> None:
         colors = [TRAFFIC_STYLES[TrafficState[point["traffic_state"].upper()]][1] for point in points]
         axis.scatter([point["longitude"] for point in points], [point["latitude"] for point in points],
                      c=colors, s=35, linewidths=0.35, edgecolors="white")
+        if case_sensor_id is not None:
+            case_point = next((point for point in points if point["sensor_id"] == case_sensor_id), None)
+            if case_point is not None:
+                case_color = TRAFFIC_STYLES[TrafficState[case_point["traffic_state"].upper()]][1]
+                axis.scatter(case_point["longitude"], case_point["latitude"], s=35,
+                             c=case_color, edgecolors="white", linewidths=0.35, zorder=3)
+                axis.scatter(case_point["longitude"], case_point["latitude"], s=125,
+                             facecolors="none", edgecolors="#212733", linewidths=1.4, zorder=4)
         axis.set_title(MODEL_LABELS[name], fontsize=11)
         axis.set_aspect("equal", adjustable="box")
         axis.ticklabel_format(style="plain", useOffset=False)
@@ -135,7 +173,10 @@ def plot_map(path: Path, rows: list[dict], title: str, note: str) -> None:
         axis.set_axisbelow(True)
     legend = [Line2D([], [], color=color, marker="o", linestyle="none", label=label)
               for label, color in TRAFFIC_STYLES.values()]
-    legend_axis.legend(handles=legend, loc="center", ncol=4, frameon=False)
+    if case_sensor_id is not None:
+        legend.append(Line2D([], [], linestyle="none", marker="o", markerfacecolor="none",
+                             markeredgecolor="#212733", label=f"Sensor {case_sensor_id}"))
+    legend_axis.legend(handles=legend, loc="center", ncol=len(legend), frameon=False)
     figure.supxlabel("Longitude (°)")
     figure.supylabel("Latitude (°)")
     figure.suptitle(f"{title}\n{note}", fontsize=12)

@@ -4,10 +4,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import IntEnum
+from typing import TYPE_CHECKING
 
 import numpy as np
 
-from traffic.data.dataset import Bundle
+if TYPE_CHECKING:
+    from traffic.data.dataset import Bundle
 
 
 class TrafficState(IntEnum):
