@@ -1,4 +1,4 @@
--r requirements.txt
+-r requirements-core.txt
 matplotlib>=3.8,<4
 ipykernel>=6,<8
 nbconvert>=7,<8
