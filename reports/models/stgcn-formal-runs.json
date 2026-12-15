@@ -600,13 +600,13 @@
           "exported": false
         },
         "validation_prediction_check_command": [
-          "C:\\Users\\Martin\\Desktop\\SpeedCast LA\\.venv-gpu\\Scripts\\python.exe",
+          "python",
           "-m",
           "traffic.models.stgcn.predict",
           "--data",
           "data\\metr-la-v1",
           "--run-dir",
-          "C:\\Users\\Martin\\Desktop\\SpeedCast LA\\runs\\stgcn\\seed42",
+          "runs/stgcn/seed42",
           "--split",
           "val",
           "--device",
@@ -700,13 +700,13 @@
           "exported": false
         },
         "validation_prediction_check_command": [
-          "C:\\Users\\Martin\\Desktop\\SpeedCast LA\\.venv-gpu\\Scripts\\python.exe",
+          "python",
           "-m",
           "traffic.models.stgcn.predict",
           "--data",
           "data\\metr-la-v1",
           "--run-dir",
-          "C:\\Users\\Martin\\Desktop\\SpeedCast LA\\runs\\stgcn_temporal\\seed42",
+          "runs/stgcn_temporal/seed42",
           "--split",
           "val",
           "--device",

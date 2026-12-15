@@ -1,5 +1,7 @@
 # A：STGCN 与空间消融
 
+> 本页保留训练和联调阶段的证据。两版模型已通过统一评分器完成正式验证和测试。当前指标见 [最终结果与复现说明](../final/README.md) 和 [结果讨论](../final/results-and-discussion.md)，正式测试数值见 [测试指标表](../final/test_metrics.csv)。
+
 ## 实现与引用
 
 根据 [Yu、Yin、Zhu，IJCAI 2018](https://www.ijcai.org/proceedings/2018/0505.pdf) 重新实现 PyTorch STGCN，参考 [作者代码](https://github.com/VeritasYin/STGCN_IJCAI-18)，上游 revision `4ab75ab69af354d6a0ab86aefa082d389b187127`。源码与权重均为本项目重新编写/训练，未复制上游代码。作者论文使用 PeMSD7 数据，报告 15/30/45 分钟任务；本项目使用 METR-LA、12 个五分钟未来值，不能直接把论文数值当作本项目结果。
@@ -23,11 +25,13 @@
 
 STGCN 达到 60 轮上限；temporal 在最佳第 36 轮后连续 10 次验证未改善，于第 46 轮早停。两版分别用新建模型独立重载最佳 checkpoint，完整验证 MAE 均精确复现；公共推理入口的验证检查均为 `[3416,12,207]`，mph 数值有限且起点、站点顺序一致。
 
-本次 `temporal − STGCN` 的验证 MAE 差值为 **0.2281556867 mph**，完整版的验证误差较低。这是相同训练设置下**一个种子**的实际观察；两版参数量不同（27276 / 23180），不能据此给出多种子稳定收益或严格等参数容量的因果结论。尚未经 B 的统一评分器交叉检查，也未查看或评分正式 test。
+本次 `temporal − STGCN` 的验证 MAE 差值为 **0.2281556867 mph**，完整版的验证误差较低。这是相同训练设置下**一个种子**的实际观察；两版参数量不同（27276 / 23180），不能据此给出多种子稳定收益或严格等参数容量的因果结论。在撰写这段训练记录时，两版尚未由 B 的统一评分器交叉检查，正式测试集也尚未评分。
 
 正式训练基于干净提交 `9fae1063de461298e9ff8e78409fe4d9780d78c8`，两版 `code_dirty=false`。GPU 环境为 Python 3.13.7 / NumPy 2.5.3 / PyTorch 2.11.0+cu128 / CUDA 12.8；设备为 NVIDIA GeForce RTX 4060 Laptop GPU。上表时间取实际 `run.json.training_seconds`，包含训练、逐轮验证、checkpoint 保存重载及最佳权重复验；逐轮 CSV 的 `elapsed_seconds` 是累计时间。早停会使实际 epoch 数不同，因此耗时不是同 epoch 吞吐基准。
 
 运行索引、实际生效配置、环境、完整来源元数据、checkpoint/配置/日志 SHA-256 和本地路径见 [stgcn-formal-runs.json](stgcn-formal-runs.json)，真实逐轮记录见 [stgcn-formal-history.csv](stgcn-formal-history.csv)。本机权重分别为 `runs/stgcn/seed42/best.pt` 与 `runs/stgcn_temporal/seed42/best.pt`；尚未发布公共下载地址。Git 中保存轻量证据，原始数据、bundle、权重和完整预测数组继续留在忽略目录。
+
+公开运行索引中的验证预测检查命令使用可移植的解释器和运行目录写法。请在 Windows 中激活项目环境，再从仓库根目录运行。
 
 ## GPU 单轮试跑与历史 CPU 联调
 
@@ -61,9 +65,9 @@ python -m traffic.models.stgcn.predict --data data/metr-la-v1 --run-dir runs/stg
 
 首次 CPU 联调可先生成 fixture，再把 `--data` 切为 `data/fixture-v1`、`--device cpu --max-epochs 1`、run 目录切为 `runs/fixture/<model>/seed42`。正式单批联调另加 `--max-train-batches 1` 并使用 `runs/smoke/<model>/seed42`；这些覆盖不得用于正式结果比较。
 
-## 下一项团队依赖
+## 训练阶段的团队依赖与复现命令
 
-B 的 `traffic.eval.io.write_predictions`、`traffic.eval.metrics.masked_scores` 和 `traffic.eval.run` 尚未加入仓库。当前 MAE 按协议对有效标量汇总，B 的评分函数接入后会自动交叉检查；`--check-only` 只验证内存预测，不写最终预测包。B 合并公共接口后，对两版分别导出和评分 val：
+在这段训练记录撰写时，B 的 `traffic.eval.io.write_predictions`、`traffic.eval.metrics.masked_scores` 和 `traffic.eval.run` 尚待合入。下列命令记录接口合并后两版验证集的导出与评分流程。训练 MAE 按协议对有效标量汇总。`--check-only` 在内存中验证预测。
 
 ```powershell
 python -m traffic.models.stgcn.predict --data data/metr-la-v1 --run-dir runs/stgcn/seed42 --split val --device cuda
@@ -72,4 +76,4 @@ python -m traffic.models.stgcn.predict --data data/metr-la-v1 --run-dir runs/stg
 python -m traffic.eval.run --data data/metr-la-v1 --run-dir runs/stgcn_temporal/seed42 --split val
 ```
 
-配置固定后，再为两版将 `--split val` 改为 `--split test`，并接入 C 的拥堵转变分组。当前没有正式 `val.npz` / `test.npz` 或 `metrics_val.csv` / `metrics_test.csv`，没有 test 结果或多种子结论。种子 43、44 尚未执行。
+训练阶段记录的后续流程是在配置固定后，为两版将 `--split val` 改为 `--split test`，并接入 C 的拥堵转变分组。撰写该阶段记录时，正式 `val.npz` / `test.npz` 和 `metrics_val.csv` / `metrics_test.csv` 尚未生成，种子 43、44 尚未执行。
