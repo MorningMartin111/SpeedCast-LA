@@ -51,6 +51,44 @@ We selected checkpoints by the lowest [validation MAE across all 12 steps](repor
 
 Run commands from the repository root in a Python 3.11+ virtual environment. Use new output directories to keep earlier runs intact.
 
+### Install dependencies
+
+Install the complete environment for data preparation, models, figures and the STAEformer notebook with the root requirements file. For a CPU environment, install CPU PyTorch first.
+
+```sh
+python -m pip install --index-url https://download.pytorch.org/whl/cpu torch
+python -m pip install -r requirements.txt
+python -m pip check
+```
+
+For GPU use, install a PyTorch build compatible with your hardware and drivers before running the requirements install. Choose a smaller requirements file when you only need part of the project.
+
+| Requirements | Includes |
+| --- | --- |
+| [Core](requirements-core.txt) | NumPy and PyTorch for the models, scorer and CPU demo |
+| [Data](requirements-data.txt) | Core plus pandas and PyTables for METR-LA preparation |
+| [Visualization and notebook](requirements-c.txt) | Core plus Matplotlib, IPython kernel support and notebook conversion |
+
+### Run the offline CPU demo
+
+```sh
+python -m traffic.demo
+```
+
+The demo scores a synthetic Persistence forecast in a temporary directory. The METR-LA section displays archived 30-minute predictions and observed speeds for one station from the published 207-sensor experiment.
+
+Selected output from the demo
+
+```text
+Origin 96 at 2012-03-05 08:00:00 to target 2012-03-05 08:15:00 (step 3)
+Single forecast has 2 observed targets and MAE 15.375000 mph (missing targets excluded).
+Full fixture all12 has 463 observed targets and MAE 7.156587 mph.
+Archived METR-LA case for one station from the 207-sensor experiment.
+Forecast issued at 2012-06-04 07:00:00 to target 2012-06-04 07:30:00 (30-minute lead).
+Observed at origin 66.000 mph, observed at target 24.625 mph.
+Archived STAEformer forecast 64.547 mph.
+```
+
 ### Redraw all four figures
 
 This step uses only the published CSV and JSON files. It requires no GPU, model weights or METR-LA download.
@@ -65,7 +103,7 @@ python -m reports.final.render_figures --out runs/final-figures
 The three-sensor fixture provides 61 training origins, one validation origin and 13 test origins. [Environment notes](docs/environment.md)
 
 ```sh
-python -m pip install -r requirements.txt
+python -m pip install -r requirements-core.txt
 python -m traffic.data.fixture --out data/fixture-v1
 python -m traffic.data.check --data data/fixture-v1 --fixture
 python -m traffic.models.persistence --data data/fixture-v1 --run-dir runs/fixture/persistence/fixed --split test
