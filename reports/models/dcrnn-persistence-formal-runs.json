@@ -1,0 +1,109 @@
+{
+  "data_id": "sha256:61a74eeffbe6f6c22d44ed1dbf02f3032ccd14ea88c09c61aa753f427e494219",
+  "protocol_version": "1.0",
+  "split_origin_counts": {
+    "train": 23967,
+    "val": 3416,
+    "test": 6844
+  },
+  "runs": {
+    "dcrnn": {
+      "run_dir": "runs/dcrnn/seed42",
+      "metadata": {
+        "model": "dcrnn",
+        "seed": 42,
+        "protocol_version": "1.0",
+        "data_id": "sha256:61a74eeffbe6f6c22d44ed1dbf02f3032ccd14ea88c09c61aa753f427e494219",
+        "units": "mph",
+        "code_commit": "9361c882a043884767d43410d04a4ec023ea1459",
+        "code_dirty": false,
+        "configuration": {
+          "model": "dcrnn",
+          "hidden_channels": 32,
+          "num_layers": 2,
+          "diffusion_steps": 2,
+          "learning_rate": 0.001,
+          "weight_decay": 0.0,
+          "batch_size": 32,
+          "max_epochs": 60,
+          "patience": 10,
+          "num_workers": 0,
+          "num_threads": 2,
+          "seed": 42,
+          "device": "cuda"
+        },
+        "implementation_source": {
+          "paper": "https://arxiv.org/abs/1707.01926",
+          "decoder": "autoregressive"
+        },
+        "environment": {
+          "python": "3.12.7",
+          "numpy": "1.26.4",
+          "torch": "2.9.0+cu128",
+          "torch_cuda": "12.8",
+          "device": "cuda"
+        },
+        "selection_metric": "val all12 MAE in mph; traffic.eval.metrics.masked_scores",
+        "train_windows": 23967,
+        "val_windows": 3416,
+        "parameter_count": 94497,
+        "smoke_only": false,
+        "checkpoint": "best.pt",
+        "status": "complete",
+        "best_epoch": 36,
+        "val_mae_mph": 2.897127192089445,
+        "epochs_completed": 46,
+        "training_seconds": 3889.0454035000002,
+        "checkpoint_sha256": "eb5ca7557d21649b8ae92f3e15b83e6ed57b640364e6fb6798ca2bf3bf276ad9",
+        "history_sha256": "8271469e28b11de36190b6e43551c30c54b1a2bc8274521cee033325b1e4b95a"
+      }
+    },
+    "persistence": {
+      "run_dir": "runs/persistence/fixed",
+      "metadata": {
+        "model": "persistence",
+        "seed": null,
+        "protocol_version": "1.0",
+        "data_id": "sha256:61a74eeffbe6f6c22d44ed1dbf02f3032ccd14ea88c09c61aa753f427e494219",
+        "units": "mph",
+        "code_commit": "9c261442b8ff049e2dabc1c9a4bcf8c31054618f",
+        "code_dirty": true,
+        "implementation_source": "Protocol v1.0 Persistence baseline",
+        "environment": {
+          "python": "3.12.7",
+          "numpy": "1.26.4"
+        },
+        "configuration": null,
+        "best_epoch": null,
+        "val_mae_mph": null,
+        "checkpoint": null
+      }
+    }
+  },
+  "verification": {
+    "dcrnn_max_absolute_prediction_difference_mph_after_checkpoint_reload": {
+      "val": 0.0,
+      "test": 0.0
+    },
+    "persistence_forecasts_match_last_available_speed": true,
+    "metrics_recomputed_with_shared_masks": true
+  },
+  "private_archive": {
+    "name": "speedcast-la-dcrnn-persistence-formal.zip",
+    "sha256": "3b1b3c11e4de921c15b7c650242b7ece89afdfe91cd49071841f36cb1c98d65c",
+    "file_sha256": {
+      "runs/dcrnn/seed42/run.json": "30a25722beddfb1cc461f8c76b62681d039e8d8b8901c3f0fc5aa211a3a77c9d",
+      "runs/dcrnn/seed42/config.json": "e4ec9950437fe7fb29edb76789da2138e0bfbd52741e3fd4fcf1f771e6373b29",
+      "runs/dcrnn/seed42/history.csv": "8271469e28b11de36190b6e43551c30c54b1a2bc8274521cee033325b1e4b95a",
+      "runs/dcrnn/seed42/val.npz": "aa7a47a51d8bbe353cb83d2e7b77d03d1b2b698906756664abba92f5245b8814",
+      "runs/dcrnn/seed42/test.npz": "0064ee5a400938890bffd6fa539df8ed61fb0ac8ba23b17ff3e6508123f0af05",
+      "runs/dcrnn/seed42/metrics_val.csv": "452216011c706929b96dee4aa8dcf7defd47ba0cd1525abba618b81554398a78",
+      "runs/dcrnn/seed42/metrics_test.csv": "961a8b760af9669bf3acc4140e6626a0d8ae339080c1529208c8d8e81463282b",
+      "runs/persistence/fixed/run.json": "2c5cf4ac44f5ec2f35a7a2b027dd4907fd9a3ab15056c999d565d7f53033ff26",
+      "runs/persistence/fixed/val.npz": "89b0601bda72aa36122123025228c005fd191d5af8fd092dba73afc5fe8f7653",
+      "runs/persistence/fixed/test.npz": "0e31f904c54320791552309b61dac6e7281ddc293b1ec85753049cf73e88cb0f",
+      "runs/persistence/fixed/metrics_val.csv": "7c300b33b0cb1587ebc2e96aa6d0cf8793edee1e5129720d3eadb1f2a6aef5a7",
+      "runs/persistence/fixed/metrics_test.csv": "9d1420ac7682e00bc954d4ed26ca83ab1145c1d3ca580a4324aa4b77b7653493"
+    }
+  }
+}
