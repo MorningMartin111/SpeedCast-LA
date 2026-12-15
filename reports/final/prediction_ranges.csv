@@ -1,0 +1,6 @@
+model,seed,split,n,nonpositive_n,training_max_mph,above_training_max_n
+persistence,,test,17000496,0,70.0,0
+stgcn,42,test,17000496,55,70.0,9110
+dcrnn,42,test,17000496,0,70.0,5783
+staeformer,42,test,17000496,0,70.0,11769
+stgcn_temporal,42,test,17000496,33,70.0,22892
