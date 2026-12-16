@@ -1,6 +1,6 @@
-## 附录｜三人共用的实验约定 v1.0
+# SpeedCast-LA 公共实验约定 v1.0
 
-A 在建仓时把本附录原样放入 `docs/protocol.md`。B、C 可以先照本页做。若团队调整公共字段、时间含义或指标，更新该文件、版本和受影响的调用方，在 PR 里写明需重新生成的数据或结果。下列路径和命令是本项目约定实现的接口，开发完成后再在干净环境实际运行，并把验证过的命令写入 README。
+本页说明三个模型、纯时间消融和 Persistence 共用的数据与评分规则。Martin 负责数据接口，Alvin 负责预测文件和评分，David 负责拥堵分组。实际运行命令见[英文复现指南](../doc/README.md)，正式数字见[最终结果](../reports/final/README.md)。
 
 ### 1. 一次预测的含义
 
@@ -9,13 +9,13 @@ A 在建仓时把本附录原样放入 `docs/protocol.md`。B、C 可以先照�
 - 对按时间排序的 `T` 行，令 `a=floor(0.70*T)`、`b=floor(0.80*T)`，依次取 `[0,a)`、`[a,b)`、`[b,T)`。12 个目标必须全部落在该集合，输入可以使用之前已经发生的观测。仅保留这 24 个时间点均相隔 5 分钟的窗口。先划分时间，再在训练集合内部打乱样本。
 - 按数据源保留时间语义。带时区的数据用真实经过的时间检查间隔，用当地时钟生成时段和星期。无时区的源索引保留其本地钟面时间，在 manifest 记录该假设。三人使用同一套时间字符串和整数行号。
 
-### 2. A 发布的数据包与公共读取接口
+### 2. 数据包与公共读取接口
 
 正式数据目录约定为 `data/metr-la-v1/`，模拟数据目录为 `data/fixture-v1/`。二者文件结构相同。
 
 | 文件 | 名称、类型与含义 |
 |---|---|
-| `manifest.json` | 至少包括 `protocol_version`、`data_id`、来源、时间语义、T、N、切分边界、每个集合的起点数、单位及缺测约定。`data_id` 由 A 的脚本根据有序时间与站点、逻辑数组和处理配置统一生成，排除本机路径、运行时间和压缩包时间戳。 |
+| `manifest.json` | 至少包括 `protocol_version`、`data_id`、来源、时间语义、T、N、切分边界、每个集合的起点数、单位及缺测约定。`data_id` 由 Martin 的脚本根据有序时间与站点、逻辑数组和处理配置统一生成，排除本机路径、运行时间和压缩包时间戳。 |
 | `timestamps.csv`、`sensors.csv` | 前者两列 `time_idx,timestamp_local`。后者三列 `sensor_id,latitude,longitude`，行顺序就是模型的节点轴。站点 ID 按字符串保存。 |
 | `series.npz` | `speed_mph[T,N]`、`filled_mph[T,N]`、`ref_speed_mph[N]` 为 float32，`observed[T,N]` 为 bool。`tod_slot[T]` 表示 0–287 的五分钟时段，`dow[T]` 表示周一 0 至周日 6。 |
 | `graph.npz`、`splits.npz` | `adj_dir[N,N]` 为 float32，`adj_dir[i,j]` 表示原始路网中从 i 到 j 的权重。`train`、`val`、`test` 均为按升序保存的 int64 预测起点。 |
@@ -28,12 +28,12 @@ A 在建仓时把本附录原样放入 `docs/protocol.md`。B、C 可以先照�
 3. `from traffic.data.dataset import load_bundle`。`bundle = load_bundle(path)` 暴露 `sensor_ids, timestamps, adj_dir, ref_speed_mph, origins, mean_mph, std_mph, data_id`，其中 `origins` 按 split 名索引。`bundle.dataset("val")` 返回按起点顺序读取的 PyTorch Dataset，另两个可用分组名为 `train`、`test`。
 4. 单样本字典包含 `x[12,N,3]`、`y_mph[12,N]`、`y_mask[12,N]`、`last_mph[N]`、`origin_observed[N]` 和标量 `origin_idx`。DataLoader 在最前面加 batch 轴。`x` 的三个 float32 通道依次为标准化后的历史车速、`tod_slot/288`、以浮点存放的整数 `dow`。`last_mph` 取起点处的 `filled_mph`。`origin_observed` 取起点处原始观测标记。预测函数只接收其在预测时已经能看到的信息。
 
-### 3. B 发布的预测文件与评分接口
+### 3. 预测文件与评分接口
 
 - 各模型的运行目录为 `runs/<model>/seed42/`，模型名用 `stgcn`、`dcrnn`、`staeformer`。消融另用 `stgcn_temporal`，Persistence 用 `runs/persistence/fixed/`。每个训练所得模型保存 `config.json`、`run.json`、`best.pt`、逐轮训练/验证记录。根据执行阶段导出 `val.npz`、`test.npz`。
 - 每个预测包使用 `pred_mph[S,12,N]` float32、`origin_idx[S]` int64、`origin_time[S]` 字符串、`sensor_id[N]` 字符串、标量字符串 `split`。`S` 为该集合全部起点。数组按数据包的起点与站点顺序导出。字符串用 NumPy Unicode 类型，可用 `allow_pickle=False` 读取预测包。每个预测值均为有限的原始 mph。
 - `run.json` 记录 `model, seed, protocol_version, data_id, units, code_commit`，以及配置、实现来源、环境、最佳 epoch、验证 MAE、权重位置或获取方式。Persistence 的 seed 和训练特有字段取 null。必要时补上权重及预测文件的 SHA-256。若运行基于尚未提交的改动，先记录事实，再用已提交的同一实现确认要交付的结果。
-- 共用导出函数为 `traffic.eval.io.write_predictions(run_dir, split, bundle, origin_idx, pred_mph)`，评分函数为 `traffic.eval.metrics.masked_scores(y_true_mph, y_pred_mph, mask)`。模型负责人保证自己的预测轴确实对应传入的 ID。B 的评测器从 A 的数据包独立读取标签和掩码，并校验数据版本、单位、形状、ID 与起点的逐项顺序。
+- 共用导出函数为 `traffic.eval.io.write_predictions(run_dir, split, bundle, origin_idx, pred_mph)`，评分函数为 `traffic.eval.metrics.masked_scores(y_true_mph, y_pred_mph, mask)`。模型负责人保证自己的预测轴确实对应传入的 ID。Alvin 的评测器从 Martin 的数据包独立读取标签和掩码，并校验数据版本、单位、形状、ID 与起点的逐项顺序。
 - 对有效元素定义 `e = 预测mph − 实测mph`。`n` 是有效标量个数，`MAE = mean(abs(e))`，`RMSE = sqrt(mean(e²))`，`bias = mean(e)`。正偏差表示高估车速。先用布尔掩码选中元素，再按总数汇总；全缺测分组报告 `n=0` 和空指标。训练遇到全缺测 batch 时跳过该次损失更新并计数。
 - `metrics_val.csv` 或 `metrics_test.csv` 至少包含 `model,seed,split,horizon_step,n,mae_mph,rmse_mph,bias_mph`。`horizon_step` 取 `3,6,12,all12`。前三项按**该步**在所有起点与站点上评分；`all12` 汇总全部 12 步有效元素。计算总体 RMSE 时先合计平方误差，最后开根号。
 
@@ -45,7 +45,7 @@ A 在建仓时把本附录原样放入 `docs/protocol.md`。B、C 可以先照�
 
 ### 5. 三人都能手算的小样本
 
-以下定义足以在 A 的数据包发布前开展模型和评测开发。模拟值仅用于接口验证。
+以下模拟值用于检查接口、时间对齐与有效目标掩码。三站点示例和评分输出见[离线演示](../README.md#expected-output)。
 
 - `T=120`、`N=3`，本地时间起于周一 `2012-03-05 00:00`，每行 5 分钟。站点轴依次为 `S02,S01,S03`。有向边为 `S02→S01` 权重 1、`S01→S03` 权重 0.5，其余为 0。模拟经纬度依次为 `(34.00,-118.30)`、`(34.01,-118.29)`、`(34.02,-118.28)`。
 - 行号 `t=0…119`。S02 速度为 `40+t/4`。S01 平时为 60，在 `t=96,99` 缺测。S03 平时为 50，在 `t=89…91` 以及 `t=99…108` 为 20，两个区间均含端点。切分边界为 `84,96`；合法起点分别为 `11…71`、`83`、`95…107`，共 `61/1/13` 个。
@@ -53,12 +53,12 @@ A 在建仓时把本附录原样放入 `docs/protocol.md`。B、C 可以先照�
 
 ### 6. 从各自电脑接入同一仓库
 
-A 在仓库登记一个已跑通的 Python 版本、`requirements.txt` 和项目根目录的运行方式。首次开发可选 Python 3.11 系列；以团队实际验证的依赖组合为准。每人在自己的克隆中创建虚拟环境，可用 `python -m venv .venv`。Windows PowerShell 可用 `.\.venv\Scripts\Activate.ps1` 激活，WSL/Linux 可用 `source .venv/bin/activate`，再执行 `python -m pip install -r requirements.txt`。需要 GPU 的训练机选用与本机兼容的 PyTorch 构建，记录 `torch.__version__`、`torch.version.cuda` 和 `torch.cuda.is_available()` 的实际输出。模拟开发应支持 CPU。
+从仓库根目录创建独立虚拟环境，按[安装步骤](../README.md#quick-start)选择 CPU 或 CUDA 版本的 PyTorch。完整依赖由 `requirements.txt` 提供，分组安装见[依赖说明](../doc/README.md#installation-options)。各模型记录实际训练环境、有效配置与代码版本。
 
-训练命令支持 `--device cpu` 与 `--max-epochs 1`，供本地小样本联调。实际生效的参数一起写入该次 `config.json`。实现初期只跑自己的模块和必要公共接口。公共数据 PR 与公共评测 PR 优先合并到默认分支，三人各自在工作分支同步。正式训练可以各用自己的机器，合写报告时按同一数据和评测程序复算。
+先用模拟数据检查输入输出和评分接口。STGCN 和 DCRNN 可通过 `--device cpu --max-epochs 1` 运行单轮联调，STAEformer 使用 [notebook](../notebooks/train_staeformer.ipynb) 中的 `DEVICE` 和 `MAX_EPOCHS`。正式训练使用独立运行目录。
 
 ### 7. 场景规则及个人 Git 交付
 
-对每站以有效车速除以其训练期参考速度，比例 `r>=0.80` 为畅通、`0.50<=r<0.80` 为缓行、`r<0.50` 为拥堵。`free_to_congested` 与 `free_to_free` 由起点和目标的实际状态定义。只在两端真实观测有效且参考速度有效的样本中作此比较，全体有效目标继续进入主表。C 实现场景分组，B 的评分函数处理各组误差。正式配置和阈值在查看测试结果前固定。
+对每站以有效车速除以其训练期参考速度，比例 `r>=0.80` 为畅通、`0.50<=r<0.80` 为缓行、`r<0.50` 为拥堵。`free_to_congested` 与 `free_to_free` 由起点和目标的实际状态定义。只在两端真实观测有效且参考速度有效的样本中作此比较，全体有效目标继续进入主表。David 实现场景分组，Alvin 的评分函数处理各组误差。正式配置和阈值在查看测试结果前固定。
 
-三人共用一个团队仓库，使用各自的 Git 身份。例如从共同默认分支建 `feat/a-data`、`feat/b-eval` 或 `feat/c-staeformer`，后续模型 PR 可以从合并公共接口后的默认分支创建。每位成员在自己的工作树查看 `git status -sb`，仅暂存本次负责的文件，查看 `git diff --cached --stat`，然后提交并用 `git push -u origin HEAD` 推送本人分支、创建 PR。仓库用 `.gitignore` 管理本地环境、原始大数据、运行权重和完整预测，保留轻量指标、图与获取索引。交接附上本人 PR/commit、实际运行命令、数据指纹、结果路径和已知限制。
+团队使用各自的账号提交工作并保留原始 PR。仓库保存代码、配置、轻量指标、图表和[正式运行索引](../reports/final/run_index.csv)。本地环境、原始数据、模型权重和完整预测文件不随 Git 发布。三人分工及 PR 链接见[团队贡献](../README.md#team-contributions)。

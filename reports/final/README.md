@@ -43,10 +43,10 @@ python -m traffic.eval.run --data data/metr-la-v1 --run-dir runs/final-audit/run
 python -m traffic.viz.report --data data/metr-la-v1 --runs runs/final-audit/runs --split test --out runs/final-audit/case
 ```
 
-The formal replay requires the project dependencies and the prepared METR-LA bundle. The final documentation and plots were assembled from the scored handoff. A fixture example is available for a small public check of the reporting pipeline. [Dependencies](../../requirements-c.txt) · [METR-LA bundle](../../docs/data.md) · [Fixture example](../demo/)
+The formal replay requires the project dependencies and the prepared METR-LA bundle. The final documentation and plots were assembled from the scored handoff. A fixture example is available for a small public check of the reporting pipeline. [Complete dependencies](../../requirements.txt) · [METR-LA bundle](../../docs/data.md) · [Fixture example](../demo/)
 
 ## Contributions
 
-- Martin (A) prepared the shared METR-LA data, trained STGCN and its temporal ablation, executed the locked STAEformer training, exported the three test forecasts and used the shared scorer for all five methods. [STGCN record](../models/stgcn.md)
-- B provided the shared scorer and the saved DCRNN and Persistence test forecasts. [DCRNN and Persistence record](../models/dcrnn-persistence.md)
-- C implemented STAEformer and its training notebook, independently checked the formal validation result and locked the checkpoint with A. C implemented the congestion grouping and reporting, verified the final handoff tables and prepared these figures and discussion. [STAEformer record](../models/staeformer.md)
+- Martin Zhang prepared the shared METR-LA data, trained STGCN and its temporal ablation, executed the locked STAEformer training, exported the three test forecasts and used the shared scorer for all five methods. [STGCN record](../models/stgcn.md)
+- Alvin Chang provided the shared scorer and the saved DCRNN and Persistence test forecasts. [DCRNN and Persistence record](../models/dcrnn-persistence.md)
+- David Lin implemented STAEformer and its training notebook, independently checked the formal validation result and locked the checkpoint with Martin. David implemented the congestion grouping and reporting, verified the final handoff tables and prepared these figures and discussion. [STAEformer record](../models/staeformer.md)

@@ -1,11 +1,11 @@
-# METR-LA 公共数据（A1）
+# METR-LA 公共数据与预处理
 
 正式数据已在 Windows / Python 3.13.7 / NumPy 2.5.3 / pandas 3.1.1 / PyTables 3.11.1 上实际准备并通过公共读取接口检查。原始车速、图和坐标均来自 [DCRNN 作者发布的数据](https://github.com/liyaguang/DCRNN#data-preparation)。上游版本固定为 `602afd9d767d3aa1c9b3eac51710d6aeee12c227`；首次获取的会话本地日期为 2026-11-21。
 
 从项目根目录运行：
 
 ```powershell
-python -m pip install -r requirements.txt -r requirements-data.txt
+python -m pip install -r requirements-data.txt
 python -m traffic.data.download --out data/raw
 python -m traffic.data.prepare --raw-dir data/raw --out data/metr-la-v1
 python -m traffic.data.check --data data/metr-la-v1
@@ -22,7 +22,7 @@ python -m unittest discover -s tests -p test_prepare.py -v
 
 车速文件从作者 README 链接的 [Google Drive 文件夹](https://drive.google.com/drive/folders/10FOTa6HXPqX8Pf5WRoRwcFnW9BrNZEIX) 中的 `metr-la.h5` 获取，文件 ID 为 `1pAGRfzMx6K9WWsfDcD1NMbIif0T0saFC`。配套图和坐标通过上述固定 revision 的 `data/sensor_graph/` 获取。`traffic/data/download.py` 保存可直接重跑的完整 URL 和预期校验值。
 
-当前电脑的原始数据位于 `data/raw/`，团队输入位于 `data/metr-la-v1/`；这两个目录不进入 Git。B、C 可以用上述命令自行生成，随后核对 `data_id`。目前没有另行发布共享压缩包。
+原始数据存放在 `data/raw/`，处理后的数据包存放在 `data/metr-la-v1/`。两者均在 Git 忽略范围内。按上面的步骤在本地生成数据包，再核对 `data_id`。
 
 ## 实际摘要
 
@@ -65,4 +65,4 @@ python -m unittest discover -s tests -p test_prepare.py -v
 
 五项 A1 测试覆盖：乱序速度列与 byte graph IDs 对齐后指纹相同；修改测试段未来值后训练数据、scaler、参考速度及较早输入不变；旧 HDF5 byte 元数据回归；缺坐标保留站点且拒绝重复时间；拒绝图 ID 映射错误。时间缺口、填补、标准化还原、指纹与 fixture 手算检查在公共数据测试中覆盖。
 
-这些是数据接口和预处理的实际验证结果。正式模型指标仍需 B 的统一评测入口，拥堵转变分组由 C 接入。
+本页记录数据接口和预处理验证。Alvin 的[统一评分程序](../traffic/eval/run.py)和 David 的[拥堵场景分组](../traffic/viz/scenarios.py)使用同一数据包。五种方法的指标见[最终结果](../reports/final/README.md)。

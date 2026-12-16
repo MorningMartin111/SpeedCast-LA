@@ -1,6 +1,6 @@
-# A 的实际环境
+# Martin 的数据与模型开发环境
 
-验证日期：2026-11-21（America/Toronto）。
+以下环境记录始于 2026-11-21（America/Toronto）。正式模型的训练环境分别见 [STGCN](../reports/models/stgcn.md)、[DCRNN](../reports/models/dcrnn-persistence.md) 和 [STAEformer](../reports/models/staeformer.md)。当前安装步骤见[仓库首页](../README.md#quick-start)。
 
 - Windows，Python 3.13.7。
 - NumPy 2.5.3。
