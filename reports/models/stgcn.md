@@ -1,4 +1,4 @@
-# A：STGCN 与空间消融
+# Martin 的 STGCN 与空间消融
 
 > 本页保留训练和联调阶段的证据。两版模型已通过统一评分器完成正式验证和测试。当前指标见 [最终结果与复现说明](../final/README.md) 和 [结果讨论](../final/results-and-discussion.md)，正式测试数值见 [测试指标表](../final/test_metrics.csv)。
 
@@ -25,7 +25,7 @@
 
 STGCN 达到 60 轮上限；temporal 在最佳第 36 轮后连续 10 次验证未改善，于第 46 轮早停。两版分别用新建模型独立重载最佳 checkpoint，完整验证 MAE 均精确复现；公共推理入口的验证检查均为 `[3416,12,207]`，mph 数值有限且起点、站点顺序一致。
 
-本次 `temporal − STGCN` 的验证 MAE 差值为 **0.2281556867 mph**，完整版的验证误差较低。这是相同训练设置下**一个种子**的实际观察；两版参数量不同（27276 / 23180），不能据此给出多种子稳定收益或严格等参数容量的因果结论。在撰写这段训练记录时，两版尚未由 B 的统一评分器交叉检查，正式测试集也尚未评分。
+本次 `temporal − STGCN` 的验证 MAE 差值为 **0.2281556867 mph**，完整版的验证误差较低。这是相同训练设置下**一个种子**的实际观察；两版参数量不同（27276 / 23180），不能据此给出多种子稳定收益或严格等参数容量的因果结论。Alvin 的统一评分器随后复核了两版的[验证指标](../final/validation_metrics.csv)和[测试指标](../final/test_metrics.csv)。
 
 正式训练基于干净提交 `9fae1063de461298e9ff8e78409fe4d9780d78c8`，两版 `code_dirty=false`。GPU 环境为 Python 3.13.7 / NumPy 2.5.3 / PyTorch 2.11.0+cu128 / CUDA 12.8；设备为 NVIDIA GeForce RTX 4060 Laptop GPU。上表时间取实际 `run.json.training_seconds`，包含训练、逐轮验证、checkpoint 保存重载及最佳权重复验；逐轮 CSV 的 `elapsed_seconds` 是累计时间。早停会使实际 epoch 数不同，因此耗时不是同 epoch 吞吐基准。
 
@@ -53,7 +53,7 @@ GPU 单轮试跑独立保存在 `runs/pilot/stgcn/seed42-e1-r01/`，覆盖完整
 从已合并的团队 `main` 克隆或同步，在项目环境中运行。GPU 命令要求环境中的 PyTorch 已支持本机 CUDA；目录非空时请使用新的 run 路径。
 
 ```powershell
-python -m pip install -r requirements.txt -r requirements-data.txt
+python -m pip install -r requirements-data.txt
 python -m traffic.data.download --out data/raw
 python -m traffic.data.prepare --raw-dir data/raw --out data/metr-la-v1
 python -m traffic.data.check --data data/metr-la-v1
@@ -67,7 +67,7 @@ python -m traffic.models.stgcn.predict --data data/metr-la-v1 --run-dir runs/stg
 
 ## 训练阶段的团队依赖与复现命令
 
-在这段训练记录撰写时，B 的 `traffic.eval.io.write_predictions`、`traffic.eval.metrics.masked_scores` 和 `traffic.eval.run` 尚待合入。下列命令记录接口合并后两版验证集的导出与评分流程。训练 MAE 按协议对有效标量汇总。`--check-only` 在内存中验证预测。
+两版使用 Alvin 提供的 `traffic.eval.io.write_predictions`、`traffic.eval.metrics.masked_scores` 和 `traffic.eval.run`。下面的命令导出验证集预测并评分。`--check-only` 仅在内存中验证预测。
 
 ```powershell
 python -m traffic.models.stgcn.predict --data data/metr-la-v1 --run-dir runs/stgcn/seed42 --split val --device cuda
@@ -76,4 +76,4 @@ python -m traffic.models.stgcn.predict --data data/metr-la-v1 --run-dir runs/stg
 python -m traffic.eval.run --data data/metr-la-v1 --run-dir runs/stgcn_temporal/seed42 --split val
 ```
 
-训练阶段记录的后续流程是在配置固定后，为两版将 `--split val` 改为 `--split test`，并接入 C 的拥堵转变分组。撰写该阶段记录时，正式 `val.npz` / `test.npz` 和 `metrics_val.csv` / `metrics_test.csv` 尚未生成，种子 43、44 尚未执行。
+锁定配置后，两版均以 `--split test` 进行正式导出与评分。David 依据观测状态完成了[拥堵场景分组](../final/scenario_results.csv)。正式比较仅包含种子 42。

@@ -1,4 +1,4 @@
-# B 的 DCRNN 与 Persistence 正式实验
+# Alvin 的 DCRNN 与 Persistence 正式实验
 
 ## 数据与实现
 
@@ -37,13 +37,13 @@ MAE 和 RMSE 单位均为 mph，数值越低表示误差越小。15、30、60 �
 从包含 DCRNN 实现的仓库根目录运行。数据准备步骤适用于尚未生成数据包的环境。已有数据包时，运行 `traffic.data.check` 核对数据指纹即可。DCRNN 的 CUDA 命令需要支持 CUDA 的 PyTorch 构建。使用团队已核验的 `best.pt`、`config.json` 和 `run.json` 可以直接复现推理与评分。
 
 ```powershell
-python -m pip install -r requirements.txt -r requirements-data.txt
+python -m pip install -r requirements-data.txt
 python -m traffic.data.download --out data/raw
 python -m traffic.data.prepare --raw-dir data/raw --out data/metr-la-v1
 python -m traffic.data.check --data data/metr-la-v1
 ```
 
-从随机权重复现训练时，使用新的空运行目录，并在后续 DCRNN 命令中使用该目录。团队复核已有结果时可以直接使用 `runs/dcrnn/seed42` 中已核验的权重。
+从随机权重训练时，以下示例使用新目录 `runs/dcrnn/repro-seed42`。**训练、验证和测试必须指向同一目录。** 如果使用团队保存的原始权重，请跳过训练，并把后面 DCRNN 导出与评分命令中的 `runs/dcrnn/repro-seed42` 替换为 `runs/dcrnn/seed42`。
 
 ```powershell
 python -m traffic.models.dcrnn.train --data data/metr-la-v1 --config configs/dcrnn.json --seed 42 --run-dir runs/dcrnn/repro-seed42 --device cuda
@@ -52,8 +52,8 @@ python -m traffic.models.dcrnn.train --data data/metr-la-v1 --config configs/dcr
 验证集导出与评分。
 
 ```powershell
-python -m traffic.models.dcrnn.predict --data data/metr-la-v1 --run-dir runs/dcrnn/seed42 --split val --device cuda
-python -m traffic.eval.run --data data/metr-la-v1 --run-dir runs/dcrnn/seed42 --split val
+python -m traffic.models.dcrnn.predict --data data/metr-la-v1 --run-dir runs/dcrnn/repro-seed42 --split val --device cuda
+python -m traffic.eval.run --data data/metr-la-v1 --run-dir runs/dcrnn/repro-seed42 --split val
 python -m traffic.models.persistence --data data/metr-la-v1 --run-dir runs/persistence/fixed --split val
 python -m traffic.eval.run --data data/metr-la-v1 --run-dir runs/persistence/fixed --split val
 ```
@@ -61,8 +61,8 @@ python -m traffic.eval.run --data data/metr-la-v1 --run-dir runs/persistence/fix
 配置和 checkpoint 锁定后，运行测试集导出与评分。
 
 ```powershell
-python -m traffic.models.dcrnn.predict --data data/metr-la-v1 --run-dir runs/dcrnn/seed42 --split test --device cuda
-python -m traffic.eval.run --data data/metr-la-v1 --run-dir runs/dcrnn/seed42 --split test
+python -m traffic.models.dcrnn.predict --data data/metr-la-v1 --run-dir runs/dcrnn/repro-seed42 --split test --device cuda
+python -m traffic.eval.run --data data/metr-la-v1 --run-dir runs/dcrnn/repro-seed42 --split test
 python -m traffic.models.persistence --data data/metr-la-v1 --run-dir runs/persistence/fixed --split test
 python -m traffic.eval.run --data data/metr-la-v1 --run-dir runs/persistence/fixed --split test
 ```
