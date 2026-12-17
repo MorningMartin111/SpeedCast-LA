@@ -6,9 +6,9 @@ University of Toronto · ECE 1553 Applied Deep Learning · Fall 2026
 
 Can a traffic model anticipate congestion while cars are still moving freely? SpeedCast-LA uses the past hour of readings from 207 Los Angeles freeway sensors to forecast speed every five minutes for the next hour.
 
-**STAEformer had the lowest test error.** Its mean absolute error (MAE) was **30.92%** lower than that of Persistence, which repeats the latest available speed. At a 30-minute lead, transitions from free flow to congestion accounted for only **1.03%** of scored targets and **21.02%** of STAEformer's squared error.
+**STAEformer had the lowest pooled test MAE and RMSE.** Its mean absolute error (MAE) was **30.92%** lower than that of Persistence, which repeats the latest available speed. At a 30-minute lead, transitions from free flow to congestion accounted for only **1.03%** of scored targets and **21.02%** of STAEformer's squared error.
 
-[Run the demo](#quick-start) · [Test results](#metr-la-test-results) · [Project architecture](doc/README.md) · [Figures and tables](reports/final/README.md) · [Contributions](#team-contributions)
+[Run the demo](#quick-start) · [Test results](#metr-la-test-results) · [Model comparison](#model-comparison) · [No-jam results](#forecasts-without-observed-congestion) · [Project architecture](doc/README.md) · [Figures and tables](reports/final/README.md) · [Contributions](#team-contributions)
 
 ## Quick start
 
@@ -70,11 +70,57 @@ We compared three neural architectures, a time-only version of STGCN and a Persi
 | Time-only STGCN | 3.006 | 3.607 | 4.445 | 3.594 | 7.284 |
 | Persistence | 3.499 | 4.206 | 5.380 | 4.243 | 8.191 |
 
-The pooled scores (`all12`) use the same **14,940,228 observed forecast–target pairs** across all 12 steps for each method. We compute root mean squared error (RMSE) after pooling the squared errors. STAEformer's MAE advantage over DCRNN grew from 0.172 mph at 15 minutes to 0.424 mph at 60 minutes. See the [full-precision scores](reports/final/test_metrics.csv) and [forecast errors by lead time](reports/final/forecast_errors.png).
+The pooled scores (`all12`) use the same **14,940,228 observed forecast–target pairs** across all 12 steps for each method. We compute root mean squared error (RMSE) after pooling the squared errors. See the [full-precision scores](reports/final/test_metrics.csv) and [forecast errors by lead time](reports/final/forecast_errors.png).
 
-### When did neighboring sensors help?
+### Model comparison
 
-Full STGCN had **7.58% lower pooled MAE** than the time-only version. At 30 minutes, full STGCN's MAE was **6.712 mph lower** when traffic changed from free flow to congestion. When traffic stayed free-flowing, the time-only version led by **0.009 mph**. The full model also had more parameters (27,276 versus 23,180), so the comparison cannot isolate the effect of sharing information between sensors. [Paired results](reports/final/ablation_results.csv)
+**How much does history help?** Persistence repeats each sensor's latest available speed. Its MAE rose from 3.499 mph at 15 minutes to 5.380 mph at 60 minutes. Time-only STGCN uses gated temporal convolutions to learn from the past hour at each sensor. It reduced pooled MAE by 15.28% relative to Persistence. The model can use recent trends and calendar features even without neighboring sensors.
+
+**When does the road graph help?** Full STGCN mixes information across sensors using graph convolution on a symmetrized road network. The time-only variant applies a shared 1×1 projection independently at each sensor. Both predict all 12 steps at once. Full STGCN achieved **7.58% lower pooled MAE** than the time-only variant. The gap widened from 0.105 mph at 15 minutes to 0.525 mph at 60 minutes. Nearby sensors may give advance warning of a slowdown. The full model also has more parameters (27,276 versus 23,180), which limits how much of the gain we can attribute to the graph. [Paired results](reports/final/ablation_results.csv)
+
+**How do the two strongest models differ?** DCRNN propagates information in both directions along the directed road graph. Its recurrent decoder feeds each prediction into the next step. DCRNN reduced pooled MAE by 3.38% relative to STGCN. STAEformer learns relationships over time and across sensors through attention, without a fixed road graph. It predicts all 12 steps together and led DCRNN by 0.172 mph at 15 minutes and 0.424 mph at 60 minutes. Direct forecasts avoid feeding earlier errors into later steps, which could help at longer leads. STAEformer also has 1,258,932 parameters versus 94,497 for DCRNN. A single run per model cannot separate the effects of model size, training settings, attention and decoding strategy. [Model details](doc/README.md#forecasting-methods)
+
+### Free flow at both endpoints
+
+For each lead, we selected sensor–origin pairs where observed speed reached at least 80% of that sensor's training-period 85th percentile at both the origin and the target. Intermediate readings can include slowdowns or gaps. All five methods use the same pairs at each lead. Each cell gives **MAE / RMSE in mph**. Bold marks the lowest value for each metric and lead. We use unrounded scores for all differences.
+
+| Method | 15 min (n = 987,633) | 30 min (n = 968,500) | 60 min (n = 938,433) |
+| --- | ---: | ---: | ---: |
+| STAEformer | **1.607** / 2.497 | **1.697** / 2.844 | **1.810** / 3.282 |
+| DCRNN | 1.659 / 2.470 | 1.742 / 2.739 | 1.889 / 3.183 |
+| STGCN | 1.672 / 2.491 | 1.747 / 2.658 | 1.867 / 2.913 |
+| Time-only STGCN | 1.652 / **2.406** | 1.738 / **2.524** | 1.899 / **2.757** |
+| Persistence | 2.085 / 2.984 | 2.174 / 3.096 | 2.330 / 3.282 |
+
+**The choice of metric changes the ranking.** STAEformer had the lowest MAE at all three leads. Time-only STGCN had the lowest RMSE at all three. At 30 minutes, STAEformer's MAE was 0.042 mph lower than the time-only model's, while its RMSE was 0.320 mph higher. RMSE gives larger misses more weight. [All scenario scores](reports/final/scenario_results.csv)
+
+**The graph advantage depends on traffic conditions.** At 30 minutes, full STGCN's MAE was 0.009 mph higher than the time-only model's on these free-to-free pairs and 6.712 mph lower on free-to-congested pairs. Those 12,857 sensor–origin pairs accounted for **27.66% of the net reduction in total absolute error** across all 1,245,022 valid 30-minute targets. We calculated this share by multiplying each MAE gap (time-only minus full) by its sample count and dividing the transition total by the all-target total. Other traffic states also contribute to the overall difference.
+
+### Forecasts without observed congestion
+
+We re-scored the saved test forecasts using every five-minute observation at the same sensor from issue time through the target. **Sustained free flow** requires every speed to reach at least 80% of the sensor's training-period 85th percentile. **No congestion** uses 50%, allowing slowing. The second group includes the first. Missing readings or invalid reference speeds disqualify an interval. All models use identical groups. We assigned groups after forecasting, using observations through each target.
+
+At 30 minutes, 905,368 pairs met the stricter rule and 1,053,068 met the broader one. Each interval required seven observed readings. We scored only the forecast for the final reading. Errors are in mph.
+
+| Method | Free flow MAE | Free flow RMSE | No congestion MAE | No congestion RMSE |
+| --- | ---: | ---: | ---: | ---: |
+| STAEformer | **1.600** | 2.632 | **2.103** | **3.747** |
+| DCRNN | 1.656 | 2.571 | 2.212 | 3.837 |
+| STGCN | 1.662 | 2.511 | 2.241 | 3.846 |
+| Time-only STGCN | 1.665 | **2.416** | 2.308 | 3.962 |
+| Persistence | 2.099 | 2.996 | 2.888 | 4.769 |
+
+Under sustained free flow, STAEformer had the lowest MAE and Time-only STGCN had the lowest RMSE. When we allowed slowing, STAEformer had the lowest MAE and RMSE. The two samples overlap. Requiring complete observations may change which locations and times are represented. These results describe conditions observed after the forecast was issued.
+
+At 30 minutes under sustained free flow, full STGCN's MAE was 0.0032 mph lower and its RMSE was 0.0953 mph higher than the time-only model's. The MAE reduction on the separate free-to-congested endpoint group was 6.712 mph.
+
+The [interval scores](reports/final/no_jam_metrics.csv) include counts, MAE, RMSE and signed bias at 15, 30 and 60 minutes. Each pooled score (all12) combines all qualifying pairs from all 12 leads, using the interval up to each target. For example, a slowdown at minute 40 cannot change which 15-minute forecasts qualify. The groups can therefore differ across leads.
+
+To [repeat this analysis](reports/final/no_jam.py), use the matching METR-LA bundle and the original five test archives with their run metadata. The [run index](reports/final/run_index.csv) gives the path layout and required checksums. Use a fresh output filename.
+
+```sh
+python -m reports.final.no_jam --data data/metr-la-v1 --runs runs --out runs/no_jam_metrics.csv
+```
 
 ### A slowdown the best model missed
 
@@ -88,7 +134,7 @@ Across the network, 12,857 of 1,245,022 valid 30-minute targets went from free f
 
 ## Experiment design
 
-STGCN uses a symmetrized road graph and predicts all 12 speeds at once. DCRNN uses a directed graph and feeds its predictions into later steps. STAEformer learns relationships across time and sensors without a fixed graph. All three take speed, time of day and day of week as inputs. [Model implementations and configurations](doc/README.md#forecasting-methods)
+All four neural models take speed, time of day and day of week as inputs. They use the same history, forecast horizons and test targets.
 
 We split the 34,272 timestamps in [METR-LA](https://github.com/liyaguang/DCRNN#data-preparation) chronologically into 70% training, 10% validation and 20% testing. This gives us **23,967 training, 3,416 validation and 6,844 test origins**. All 12 targets in a window belong to one split. We forward-filled missing input speeds, used the training mean as a fallback and fitted normalization on observed training speeds. Only observed targets count toward the scores.
 
