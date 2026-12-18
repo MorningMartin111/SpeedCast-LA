@@ -49,7 +49,7 @@ Archived STAEformer forecast 64.547 mph.
 
 ### Run the tests and redraw the figures
 
-With the complete dependencies installed, run the test suite and rebuild the four figures from the published CSV and JSON files. Choose a fresh output directory for subsequent runs.
+With the complete dependencies installed, run the test suite and rebuild the six figures from the published CSV and JSON files. Choose a fresh output directory for subsequent runs.
 
 ```sh
 python -m unittest discover -s tests -v
@@ -110,9 +110,9 @@ At 30 minutes, 905,368 pairs met the stricter rule and 1,053,068 met the broader
 | Time-only STGCN | 1.665 | **2.416** | 2.308 | 3.962 |
 | Persistence | 2.099 | 2.996 | 2.888 | 4.769 |
 
-Under sustained free flow, STAEformer had the lowest MAE and Time-only STGCN had the lowest RMSE. When we allowed slowing, STAEformer had the lowest MAE and RMSE. The two samples overlap. Requiring complete observations may change which locations and times are represented. These results describe conditions observed after the forecast was issued.
+![MAE and RMSE for five methods at a 30-minute lead under sustained free flow, no congestion and free-to-congested conditions.](reports/final/traffic_condition_comparison.png)
 
-At 30 minutes under sustained free flow, full STGCN's MAE was 0.0032 mph lower and its RMSE was 0.0953 mph higher than the time-only model's. The MAE reduction on the separate free-to-congested endpoint group was 6.712 mph.
+At 30 minutes, STAEformer had the lowest MAE in all three groups. Time-only STGCN had the lowest RMSE under sustained free flow, while STAEformer had the lowest RMSE in the other two groups. The metric therefore still changes the ranking when all intermediate observations remain free-flowing. Sustained free flow is a subset of no congestion. Free-to-congested is defined by the two endpoints. These groups are neither mutually exclusive nor exhaustive. Requiring complete observations may also change which locations and times are represented. This is a descriptive analysis of conditions observed after the forecasts were issued.
 
 The [interval scores](reports/final/no_jam_metrics.csv) include counts, MAE, RMSE and signed bias at 15, 30 and 60 minutes. Each pooled score (all12) combines all qualifying pairs from all 12 leads, using the interval up to each target. For example, a slowdown at minute 40 cannot change which 15-minute forecasts qualify. The groups can therefore differ across leads.
 
@@ -121,6 +121,14 @@ To [repeat this analysis](reports/final/no_jam.py), use the matching METR-LA bun
 ```sh
 python -m reports.final.no_jam --data data/metr-la-v1 --runs runs --out runs/no_jam_metrics.csv
 ```
+
+### Does spatial information matter equally across traffic conditions?
+
+![The MAE reduction from Time-only STGCN to full STGCN is small under sustained free flow and no congestion, and larger on free-to-congested pairs. Positive values favor full STGCN.](reports/final/spatial_ablation_by_condition.png)
+
+The plotted reduction is time-only MAE minus full STGCN MAE, calculated from the unrounded scores. Under sustained free flow, the time-only model led by 0.0162 mph at 15 minutes. Full STGCN led by just 0.0032 mph at 30 minutes and 0.0608 mph at 60 minutes. At 30 minutes its RMSE was still 0.0953 mph higher. Under the broader no-congestion rule, full STGCN's MAE was lower by 0.0300, 0.0666 and 0.1400 mph at the three leads.
+
+On free-to-congested pairs, the full model's larger MAE reductions were 4.419, 6.712 and 9.142 mph. Neighboring sensors may provide useful warning when conditions change, while a sensor's own history may suffice during stable flow. The comparison reflects differences in both spatial aggregation and capacity, with 27,276 parameters in the full model and 23,180 in the time-only model, on one road network and one training seed. These limits and the small free-flow gaps call for cautious, descriptive interpretation.
 
 ### A slowdown the best model missed
 

@@ -9,26 +9,46 @@ The final comparison uses the five frozen forecasts from the team's formal test 
 | [Results and Discussion](results-and-discussion.md) | Overall scores, spatial ablation, congestion scenarios, a fixed test example and literature context |
 | [Official test metrics](test_metrics.csv) | 20 rows for five methods at 15, 30 and 60 minutes and pooled across all 12 steps |
 | [Official scenario metrics](scenario_results.csv) | 30 rows for five methods, three leads and two observed endpoint scenarios |
+| [Sustained-condition metrics](no_jam_metrics.csv) | 40 rows for five frozen methods, two interval groups with complete observations and four lead settings including all12 |
+| [No-jam analysis](no_jam.py) | CPU analysis of sustained free flow and no congestion using the matching data bundle and frozen forecasts |
 | [Validation metrics](validation_metrics.csv) | 20 rows for cross-split comparison |
 | [Ablation comparison](ablation_results.csv) and [transition error shares](transition_shares.csv) | Summaries derived from the unrounded scores |
 | [Prediction ranges](prediction_ranges.csv) | Count of nonpositive and above-training-maximum outputs before masking |
 | [Run index](run_index.csv) | Five run records with data ID, source code revisions, prediction paths and SHA-256 values |
-| [Speed curve](speed_curve.png) and [congestion map](congestion_map.png) | The 30-minute test example for sensor 717468 at 07:30 local time on June 4, 2012 |
-| [Forecast errors](forecast_errors.png) and [transition detail](congestion_transition.png) | Supporting plots for the pooled comparison and abrupt congestion analysis |
+| [Speed curve](speed_curve.png) | Rolling 30-minute forecasts for sensor 717468 on June 4, 2012, marking the 07:30 target |
+| [Congestion map](congestion_map.png) | Observed and forecast states at that same 07:30 target |
+| [Forecast errors](forecast_errors.png) | Five-model MAE by lead and pooled across all 12 steps |
+| [Transition detail](congestion_transition.png) | The concentration of STAEformer error on transitions and the fixed slowdown example |
+| [Traffic-condition comparison](traffic_condition_comparison.png) | Five-model MAE and RMSE at 30 minutes in sustained free flow, no congestion and free-to-congested groups |
+| [Spatial ablation by condition](spatial_ablation_by_condition.png) | Time-only minus full STGCN MAE at 15, 30 and 60 minutes for those three groups |
 | [Case metadata](case.json), [curve rows](curve.csv) and [map points](map_points.csv) | One sensor-day of 226 rolling origins and one target snapshot of 207 sensors per panel |
 
-In the official CSVs, `horizon_step` values `3`, `6` and `12` correspond to 15, 30 and 60 minutes. The `all12` row pools all observed target values across the 12 steps for each method. It contains 14,940,228 values per method. Each score is in mph and `n` is the number of valid sensor–origin pairs at a single lead. Bias is forecast minus observed speed.
+The `horizon_step` values `3`, `6` and `12` correspond to 15, 30 and 60 minutes. In the [overall test table](test_metrics.csv), each method's `all12` row pools 14,940,228 observed forecast–target pairs across all 12 steps. The interval-specific `all12` rows in [no_jam_metrics.csv](no_jam_metrics.csv) pool only pairs that meet the condition through each horizon. At a single lead, `n` counts valid sensor–origin pairs. For `all12`, it counts the pooled forecast–target pairs. Errors are in mph and bias is forecast minus observed speed.
 
 ## Rebuild the figures
 
-Run from the repository root with Python 3.11 or later. The renderer reads the published CSVs and creates all four PNGs in the selected output directory.
+Run from the repository root with Python 3.11 or later. The renderer reads only the published CSV and JSON files and creates all six PNGs in the selected output directory. It needs no GPU, model weights, METR-LA download or private prediction archive. Choose a fresh output directory to preserve earlier figures.
 
 ```sh
 python -m pip install "numpy>=1.26,<3" "matplotlib>=3.8,<4"
 python -m reports.final.render_figures --out runs/final-figures
 ```
 
-Figure rendering was checked with Python 3.11.13, NumPy 2.2.5 and Matplotlib 3.10.6. The committed case speed and map labels are used directly. The dotted line on the speed curve and the ring on each map panel mark the same target for sensor 717468. Every curve point is a separate forecast issued 30 minutes before its target. All map panels use the same sensor coordinates and state legend. Gray marks targets with unavailable observations or reference speeds. The case had zero missing station coordinates.
+The original four figures were checked with Python 3.11.13, NumPy 2.2.5 and Matplotlib 3.10.6. The committed case speed and map labels are used directly. The dotted line on the speed curve and the ring on each map panel mark the same target for sensor 717468. Every curve point is a separate forecast issued 30 minutes before its target. All map panels use the same sensor coordinates and state legend. Gray marks targets with unavailable observations or reference speeds. The case had zero missing station coordinates. The two added figures read the full-precision interval and endpoint CSVs through the same renderer.
+
+## Traffic conditions and spatial ablation
+
+The interval analysis was added after the presentation using the same frozen forecasts. Sustained free flow requires every observed speed from origin through target to reach 80% of that sensor's training-period P85. No congestion requires 50%, allowing slowing. Missing readings or invalid references exclude an interval. Sustained free flow is nested within no congestion. The free-to-congested group uses endpoint states. The three groups overlap and do not cover every valid target.
+
+At 30 minutes the groups contain 905,368, 1,053,068 and 12,857 sensor-origin pairs, respectively. STAEformer has the lowest MAE in all three. Time-only STGCN has the lowest RMSE under sustained free flow. STAEformer has the lowest RMSE in the broader no-congestion and free-to-congested groups. The spatial ablation plot defines positive reduction as time-only MAE minus full STGCN MAE. Full STGCN's 30-minute reductions are only 0.0032 mph under sustained free flow and 0.0666 mph under no congestion, compared with 6.7121 mph on free-to-congested pairs. These descriptive comparisons cover one training seed and models with different parameter counts, which limits attribution of the observed differences to spatial aggregation.
+
+The 40-row CSV also reports signed bias and pooled scores. Each all12 interval score applies the condition separately through each horizon before pooling valid errors. Recomputing that analysis requires the matching bundle and all five original prediction packages. Redrawing its two figures requires only the public CSVs.
+
+```sh
+python -m reports.final.no_jam --data data/metr-la-v1 --runs runs/final-audit/runs --out runs/final-audit/no_jam_metrics.csv
+```
+
+Keep the error-share denominators distinct. The 27.66% figure is the free-to-congested share of the net reduction in total 30-minute absolute error from time-only to full STGCN. The 21.02% figure is that endpoint group's share of STAEformer's total 30-minute squared error. Neither is a share of independent traffic events.
 
 ## Trace the official scores
 

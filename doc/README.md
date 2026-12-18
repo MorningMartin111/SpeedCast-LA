@@ -7,7 +7,7 @@
 | Goal | Required inputs | Output |
 | --- | --- | --- |
 | Run the [CPU demo](../traffic/demo.py) | Code, core dependencies and the archived case in this repository | A new synthetic forecast and a comparison with a saved METR-LA forecast |
-| [Redraw the four figures](../reports/final/README.md#rebuild-the-figures) | Published CSV and JSON files, NumPy and Matplotlib | Four PNGs in a directory you choose |
+| [Redraw the six figures](../reports/final/README.md#rebuild-the-figures) | Published CSV and JSON files, NumPy and Matplotlib | Six PNGs in a directory you choose |
 | Train and evaluate a model | METR-LA source files, the prepared data bundle and the model configuration | Your own checkpoint, forecasts and metrics |
 | [Rescore the original forecasts](../reports/final/README.md#trace-the-official-scores) | Matching METR-LA bundle and the team's original prediction archives | Scores for the frozen forecasts |
 
